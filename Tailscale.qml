@@ -13,6 +13,7 @@ PluginComponent {
     readonly property int pollSeconds: parseInt(pluginData.pollSeconds) || 5
     readonly property string copyPreference: pluginData.copyField || "ip"
     readonly property bool showOffline: pluginData.showOffline === undefined ? true : pluginData.showOffline === true
+    readonly property bool hideMullvad: pluginData.hideMullvad === true
     readonly property bool autoAccept: pluginData.autoAccept === true
     readonly property string downloadDir: pluginData.downloadDir || ""
 
@@ -33,7 +34,8 @@ PluginComponent {
         return s;
     }
 
-    readonly property var popoutDevices: TailscaleService.allDevices.filter(d => root.showOffline || d.online)
+    readonly property var popoutDevices: TailscaleService.allDevices.filter(d =>
+        (root.showOffline || d.online) && (!root.hideMullvad || d.isSelf || !d.dnsName.toLowerCase().endsWith(".mullvad.ts.net")))
 
     Binding {
         target: TailscaleService

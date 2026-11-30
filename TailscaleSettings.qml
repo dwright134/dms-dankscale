@@ -43,6 +43,13 @@ PluginSettings {
             description: "Include offline devices in the bar drop-down list"
             defaultValue: true
         }
+
+        ToggleSetting {
+            settingKey: "hideMullvad"
+            label: "Hide Mullvad exit nodes"
+            description: "Hide Mullvad peers from the bar drop-down device list"
+            defaultValue: false
+        }
     }
 
     SettingsCard {
