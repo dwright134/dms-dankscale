@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 // Full-view notice shown instead of any Tailscale details while the user is
 // logged in but lacks operator rights on the daemon — every mutating command
@@ -37,7 +37,7 @@ Column {
         color: Theme.surfaceVariantText
     }
 
-    DankButton {
+    DButton {
         anchors.horizontalCenter: parent.horizontalCenter
         text: "Grant access"
         iconName: "admin_panel_settings"
@@ -79,7 +79,7 @@ Column {
             text: TailscaleService.operatorFixCommand
         }
 
-        DankIcon {
+        DIcon {
             id: copyIcon
             anchors.right: parent.right
             anchors.rightMargin: Theme.spacingM

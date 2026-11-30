@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 import qs.Modules.Plugins
 import qs.Modules.Settings.Widgets
 
@@ -76,7 +76,7 @@ PluginSettings {
             color: Theme.surfaceVariantText
         }
 
-        DankButton {
+        DButton {
             visible: !TailscaleService.fileSharingEnabled
             text: "Open admin console"
             iconName: "open_in_new"

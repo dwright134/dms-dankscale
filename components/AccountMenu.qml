@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 // Flyout for the popout's account card: switch accounts, jump to the
 // Accounts tab of the manager, and see/renew the session key expiry.
@@ -42,7 +42,7 @@ StyledRect {
         radius: Theme.cornerRadius
         color: rowArea.containsMouse ? Theme.surfaceHover : "transparent"
 
-        DankIcon {
+        DIcon {
             id: rowIcon
             anchors.left: parent.left
             anchors.leftMargin: Theme.spacingS

@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 Rectangle {
     id: root
@@ -39,7 +39,7 @@ Rectangle {
         color: root.isOnline ? Theme.success : Theme.outlineButton
     }
 
-    DankIcon {
+    DIcon {
         id: osIcon
         anchors.left: statusDot.right
         anchors.leftMargin: Theme.spacingM
@@ -154,7 +154,7 @@ Rectangle {
     // Copy hint — always visible now (a stable layout avoids the hover flicker),
     // brightening when the row is hovered. Non-interactive: the row's MouseArea
     // beneath handles the actual copy click.
-    DankIcon {
+    DIcon {
         id: copyIcon
         anchors.right: root.canSend ? sendButton.left : parent.right
         anchors.rightMargin: root.canSend ? Theme.spacingXS : Theme.spacingM
@@ -176,7 +176,7 @@ Rectangle {
     // click is consumed here (the row's copy action does not also fire). Always
     // visible (not hover-gated) for online, non-self devices while Taildrop is
     // enabled, so its position never shifts.
-    DankActionButton {
+    DActionButton {
         id: sendButton
         visible: root.canSend
         anchors.right: parent.right

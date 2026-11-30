@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 Item {
     id: tab
@@ -30,7 +30,7 @@ Item {
         }
     }
 
-    DankFlickable {
+    DFlickable {
         anchors.fill: parent
         clip: true
         contentHeight: col.height
@@ -56,7 +56,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingXS
 
-                    DankToggle {
+                    DToggle {
                         width: parent.width
                         text: "Use Tailscale DNS"
                         description: "Apply the DNS configuration from your tailnet (MagicDNS, split DNS, search domains). Off reverts to the system default resolver."
@@ -170,21 +170,21 @@ Item {
                         width: parent.width
                         spacing: Theme.spacingS
 
-                        DankTextField {
+                        DTextField {
                             id: nameField
                             width: parent.width - typeField.width - lookupButton.width - Theme.spacingS * 2
                             placeholderText: "host name or FQDN"
                             onAccepted: TailscaleService.runDnsQuery(nameField.text, typeField.text)
                         }
 
-                        DankTextField {
+                        DTextField {
                             id: typeField
                             width: 72
                             placeholderText: "A"
                             onAccepted: TailscaleService.runDnsQuery(nameField.text, typeField.text)
                         }
 
-                        DankButton {
+                        DButton {
                             id: lookupButton
                             anchors.verticalCenter: nameField.verticalCenter
                             text: "Look up"
@@ -223,7 +223,7 @@ Item {
                                     color: Theme.surfaceVariantText
                                 }
 
-                                DankActionButton {
+                                DActionButton {
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     buttonSize: 24

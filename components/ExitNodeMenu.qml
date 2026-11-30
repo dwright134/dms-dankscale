@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 // Extra settings for the popout's exit node settings card.
 StyledRect {
@@ -20,14 +20,14 @@ StyledRect {
         anchors.margins: Theme.spacingS
         spacing: 2
 
-        DankToggle {
+        DToggle {
             width: parent.width
             text: "Allow local network access"
             checked: TailscaleService.exitNodeAllowLan
             onToggled: checked => TailscaleService.setExitNodeAllowLan(checked)
         }
 
-        DankToggle {
+        DToggle {
             width: parent.width
             text: "Run this device as an exit node"
             checked: TailscaleService.advertisesExitNode

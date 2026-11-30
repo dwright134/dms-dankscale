@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 Item {
     id: tab
@@ -18,7 +18,7 @@ Item {
             radius: Theme.cornerRadius
             color: Theme.surfaceContainerHigh
 
-            DankToggle {
+            DToggle {
                 id: acceptToggle
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -64,7 +64,7 @@ Item {
                     width: parent.width
                     spacing: Theme.spacingS
 
-                    DankTextField {
+                    DTextField {
                         id: routesField
                         width: parent.width - applyButton.width - Theme.spacingS
                         placeholderText: "192.168.1.0/24, 10.0.0.0/8"
@@ -80,7 +80,7 @@ Item {
                         }
                     }
 
-                    DankButton {
+                    DButton {
                         id: applyButton
                         anchors.verticalCenter: routesField.verticalCenter
                         text: "Apply"
@@ -105,7 +105,7 @@ Item {
         radius: Theme.cornerRadius
         color: Theme.surfaceContainerHigh
 
-        DankFlickable {
+        DFlickable {
             anchors.fill: parent
             anchors.margins: Theme.spacingS
             clip: true
