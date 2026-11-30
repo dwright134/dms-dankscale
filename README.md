@@ -101,7 +101,6 @@ Enable Dankscale in Settings → Plugins again and keep the snapshot installed u
 - **Refresh interval** — how often `tailscale status` is polled (default 5 s)
 - **Click copies** — Tailscale IPv4 (default) or MagicDNS name
 - **Show offline devices** — include offline devices in the drop-down list
-- **Hide Mullvad exit nodes** — hide Mullvad peers from the drop-down device list while keeping them in the Exit Nodes tab (default off)
 - **Auto-accept incoming files** — receive Taildrop files in the background (default off)
 - **Download folder** — where received files are saved; blank uses your `~/Downloads`
 
