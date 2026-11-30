@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.Common
 import qs.Services
-import qs.Widgets
+import qs.DCommon.Widgets
 import qs.Modules.Plugins
 import "./components"
 
@@ -177,7 +177,7 @@ PluginComponent {
                 dotColor: Theme.widgetIconColor
             }
 
-            DankIcon {
+            DIcon {
                 visible: TailscaleService.activeExitNode !== null
                 name: "shield"
                 filled: true
@@ -189,7 +189,7 @@ PluginComponent {
                 anchors.bottomMargin: -2
             }
 
-            DankIcon {
+            DIcon {
                 visible: TailscaleService.needsLogin || TailscaleService.daemonDown || TailscaleService.operatorMissing || TailscaleService.tailscaleMissing
                 name: "priority_high"
                 filled: true
@@ -217,7 +217,7 @@ PluginComponent {
                 dotColor: Theme.widgetIconColor
             }
 
-            DankIcon {
+            DIcon {
                 visible: TailscaleService.activeExitNode !== null
                 name: "shield"
                 filled: true
@@ -229,7 +229,7 @@ PluginComponent {
                 anchors.bottomMargin: -2
             }
 
-            DankIcon {
+            DIcon {
                 visible: TailscaleService.needsLogin || TailscaleService.daemonDown || TailscaleService.operatorMissing || TailscaleService.tailscaleMissing
                 name: "priority_high"
                 filled: true
@@ -271,7 +271,7 @@ PluginComponent {
                 Row {
                     spacing: Theme.spacingXS
 
-                    DankActionButton {
+                    DActionButton {
                         // Manual Taildrop pull — the fallback when auto-accept is
                         // off. Hidden once auto-accept handles receiving, and when
                         // the tailnet doesn't have file sharing enabled.
@@ -284,7 +284,7 @@ PluginComponent {
                         onClicked: TailscaleService.receiveFiles()
                     }
 
-                    DankActionButton {
+                    DActionButton {
                         iconName: "refresh"
                         iconColor: Theme.surfaceVariantText
                         buttonSize: 28
@@ -293,7 +293,7 @@ PluginComponent {
                         onClicked: TailscaleService.refresh()
                     }
 
-                    DankActionButton {
+                    DActionButton {
                         iconName: "settings"
                         iconColor: Theme.surfaceVariantText
                         buttonSize: 28
@@ -354,7 +354,7 @@ PluginComponent {
                         width: TailscaleService.needsLogin ? loginBtn.width : connToggle.width
                         height: parent.height
 
-                        DankToggle {
+                        DToggle {
                             id: connToggle
                             visible: !TailscaleService.needsLogin
                             anchors.centerIn: parent
@@ -365,7 +365,7 @@ PluginComponent {
                             onToggled: TailscaleService.toggleConnection()
                         }
 
-                        DankButton {
+                        DButton {
                             id: loginBtn
                             visible: TailscaleService.needsLogin
                             anchors.centerIn: parent
@@ -395,7 +395,7 @@ PluginComponent {
                         onClicked: acctCard.menuOpen = !acctCard.menuOpen
                     }
 
-                    DankIcon {
+                    DIcon {
                         id: acctIcon
                         anchors.left: parent.left
                         anchors.leftMargin: Theme.spacingM
@@ -428,7 +428,7 @@ PluginComponent {
                         }
                     }
 
-                    DankIcon {
+                    DIcon {
                         id: acctChevron
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
@@ -476,7 +476,7 @@ PluginComponent {
                         onClicked: exitCard.menuOpen = !exitCard.menuOpen
                     }
 
-                    DankIcon {
+                    DIcon {
                         id: exitIcon
                         anchors.left: parent.left
                         anchors.leftMargin: Theme.spacingM
@@ -509,7 +509,7 @@ PluginComponent {
                         }
                     }
 
-                    DankIcon {
+                    DIcon {
                         id: exitChevron
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.spacingS
@@ -548,7 +548,7 @@ PluginComponent {
                     radius: Theme.cornerRadius
                     color: Theme.surfaceContainerHigh
 
-                    DankFlickable {
+                    DFlickable {
                         anchors.fill: parent
                         anchors.margins: Theme.spacingXS
                         clip: true
@@ -583,7 +583,7 @@ PluginComponent {
                     }
                 }
 
-                DankButton {
+                DButton {
                     visible: !popout.locked
                     width: parent.width
                     text: "Open Manager"

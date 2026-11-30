@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 Item {
     id: tab
@@ -16,7 +16,7 @@ Item {
         return d.name.toLowerCase().includes(f) || d.hostName.toLowerCase().includes(f) || d.ip.includes(f) || d.os.toLowerCase().includes(f);
     })
 
-    DankTextField {
+    DTextField {
         id: searchField
         anchors.top: parent.top
         anchors.left: parent.left
@@ -38,7 +38,7 @@ Item {
         radius: Theme.cornerRadius
         color: Theme.surfaceContainerHigh
 
-        DankFlickable {
+        DFlickable {
             anchors.fill: parent
             anchors.margins: Theme.spacingS
             clip: true

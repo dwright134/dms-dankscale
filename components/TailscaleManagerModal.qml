@@ -1,9 +1,9 @@
 import QtQuick
 import qs.Common
 import qs.Modals.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
-DankModal {
+DModal {
     id: modal
 
     property int currentTab: 0
@@ -113,7 +113,7 @@ DankModal {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingM
 
-                    DankToggle {
+                    DToggle {
                         visible: !TailscaleService.operatorMissing
                         anchors.verticalCenter: parent.verticalCenter
                         hideText: true
@@ -123,7 +123,7 @@ DankModal {
                         onToggled: TailscaleService.toggleConnection()
                     }
 
-                    DankActionButton {
+                    DActionButton {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "close"
                         iconColor: Theme.surfaceVariantText
@@ -132,7 +132,7 @@ DankModal {
                 }
             }
 
-            DankTabBar {
+            DTabBar {
                 id: tabBar
                 visible: !TailscaleService.operatorMissing
                 anchors.top: header.bottom

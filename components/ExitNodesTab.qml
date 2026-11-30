@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 Item {
     id: tab
@@ -20,7 +20,7 @@ Item {
         radius: Theme.cornerRadius
         color: optArea.containsMouse ? Theme.surfaceHover : (selected ? Theme.primaryPressed : "transparent")
 
-        DankIcon {
+        DIcon {
             id: radioIcon
             anchors.left: parent.left
             anchors.leftMargin: Theme.spacingM
@@ -86,7 +86,7 @@ Item {
         radius: Theme.cornerRadius
         color: Theme.surfaceContainerHigh
 
-        DankFlickable {
+        DFlickable {
             anchors.fill: parent
             anchors.margins: Theme.spacingS
             clip: true
@@ -144,7 +144,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacingXS
 
-            DankToggle {
+            DToggle {
                 width: parent.width
                 text: "Allow local network access"
                 description: "Keep direct access to your LAN while using an exit node"
@@ -152,7 +152,7 @@ Item {
                 onToggled: checked => TailscaleService.setExitNodeAllowLan(checked)
             }
 
-            DankToggle {
+            DToggle {
                 width: parent.width
                 text: "Run this device as an exit node"
                 description: "Let other tailnet devices route their internet traffic through this machine"

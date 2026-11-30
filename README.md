@@ -1,6 +1,6 @@
 # Dankscale
 
-A DankMaterialShell (Quickshell) plugin that manages your Tailscale network from the bar — a Linux stand-in for the macOS menu-bar app and settings utility.
+A Dux Shell (formerly DankMaterialShell) plugin that manages your Tailscale network from the bar — a Linux stand-in for the macOS menu-bar app and settings utility.
 
 ![Dankscale](docs/screenshot.png)
 
@@ -36,7 +36,7 @@ A DankMaterialShell (Quickshell) plugin that manages your Tailscale network from
 
 ## Requirements
 
-- DankMaterialShell ≥ 1.4.0
+- Dux Shell ≥ 2.0.0
 - `tailscale` CLI on DMS's `PATH`, with `tailscaled` running
 - Your user set as the Tailscale operator for routine controls. Use **Grant operator** in the widget, or run:
 
@@ -80,6 +80,21 @@ git clone https://github.com/dwright134/dms-dankscale ~/.config/DankMaterialShel
 ```
 
 Then enable **Dankscale** under Settings → Plugins.
+
+### Pinning Dankscale on DMS 1.x
+
+For DankMaterialShell 1.4 through 1.x, use [Dankscale v0.4.1](https://github.com/dwright134/dms-dankscale/releases/tag/v0.4.1). The DMS 1.x updater can pull a newer, incompatible version, so install the release's source archive as a fixed snapshot.
+
+If you installed Dankscale from the plugin browser, uninstall it there first. For an existing manual install, move its folder outside the plugins directory before extracting the archive. Download **Source code (tar.gz)** from the v0.4.1 release, then run the following from the download directory:
+
+```sh
+plugin_dir="${XDG_CONFIG_HOME:-$HOME/.config}/DankMaterialShell/plugins/Dankscale"
+mkdir -p "$(dirname "$plugin_dir")"
+mkdir "$plugin_dir" &&
+  tar -xzf dms-dankscale-0.4.1.tar.gz --strip-components=1 -C "$plugin_dir"
+```
+
+Enable Dankscale in Settings → Plugins again and keep the snapshot installed until you upgrade to Dux Shell 2.x.
 
 ## Settings
 

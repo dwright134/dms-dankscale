@@ -1,6 +1,6 @@
 import QtQuick
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 Item {
     id: tab
@@ -34,7 +34,7 @@ Item {
                 anchors.margins: Theme.spacingS
                 spacing: Theme.spacingS
 
-                DankFlickable {
+                DFlickable {
                     width: parent.width
                     height: parent.height - bottomCol.height - parent.spacing
                     clip: true
@@ -59,7 +59,7 @@ Item {
                                 radius: Theme.cornerRadius
                                 color: acctRow.selected ? Theme.primaryPressed : (acctArea.containsMouse ? Theme.surfaceHover : "transparent")
 
-                                DankIcon {
+                                DIcon {
                                     id: acctIcon
                                     anchors.left: parent.left
                                     anchors.leftMargin: Theme.spacingM
@@ -165,7 +165,7 @@ Item {
                                 }
                             }
 
-                            DankButton {
+                            DButton {
                                 text: "Cancel"
                                 backgroundColor: Theme.surfaceVariantAlpha
                                 textColor: Theme.surfaceText
@@ -175,7 +175,7 @@ Item {
                         }
                     }
 
-                    DankButton {
+                    DButton {
                         width: parent.width
                         text: TailscaleService.accounts.length > 0 ? "Add Account…" : "Log in to Tailscale"
                         iconName: "person_add"
@@ -200,7 +200,7 @@ Item {
                 spacing: Theme.spacingM
                 width: parent.width - Theme.spacingXL * 2
 
-                DankIcon {
+                DIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: "account_circle"
                     size: 64
@@ -216,7 +216,7 @@ Item {
                 }
             }
 
-            DankFlickable {
+            DFlickable {
                 visible: !!tab.selectedAccount
                 anchors.fill: parent
                 anchors.margins: Theme.spacingL
@@ -244,7 +244,7 @@ Item {
                         width: parent.width
                         spacing: Theme.spacingS
 
-                        DankIcon {
+                        DIcon {
                             anchors.horizontalCenter: parent.horizontalCenter
                             name: "account_circle"
                             size: 72
@@ -332,7 +332,7 @@ Item {
                                 visible: detailCol.isActive
                                 spacing: Theme.spacingS
 
-                                DankButton {
+                                DButton {
                                     text: "Log Out"
                                     iconName: "logout"
                                     backgroundColor: Theme.surfaceVariantAlpha
@@ -342,7 +342,7 @@ Item {
                                     onClicked: TailscaleService.logout()
                                 }
 
-                                DankButton {
+                                DButton {
                                     text: "Admin Console…"
                                     backgroundColor: Theme.surfaceVariantAlpha
                                     textColor: Theme.surfaceText
@@ -352,7 +352,7 @@ Item {
                             }
 
                             // Current profile but logged out: sign back in.
-                            DankButton {
+                            DButton {
                                 visible: detailCol.isCurrent && !detailCol.isActive
                                 text: TailscaleService.loginInProgress ? "Signing in…" : "Log In"
                                 iconName: "login"
@@ -364,7 +364,7 @@ Item {
                             }
 
                             // A different, inactive profile: switch to it.
-                            DankButton {
+                            DButton {
                                 visible: !detailCol.isCurrent
                                 text: "Switch to This Account"
                                 iconName: "switch_account"
@@ -401,7 +401,7 @@ Item {
                                 color: detailCol.expiryIn === "expired" ? Theme.error : Theme.surfaceText
                             }
 
-                            DankButton {
+                            DButton {
                                 text: "Renew…"
                                 backgroundColor: Theme.surfaceVariantAlpha
                                 textColor: Theme.surfaceText

@@ -2,9 +2,9 @@ import QtQuick
 import qs.Common
 import qs.Modals.Common
 import qs.Modals.FileBrowser
-import qs.Widgets
+import qs.DCommon.Widgets
 
-DankModal {
+DModal {
     id: modal
 
     // The device files are sent to. Set by the caller before open().
@@ -79,7 +79,7 @@ DankModal {
                 anchors.rightMargin: Theme.spacingL
                 height: 40
 
-                DankIcon {
+                DIcon {
                     id: headerIcon
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
@@ -111,7 +111,7 @@ DankModal {
                     }
                 }
 
-                DankActionButton {
+                DActionButton {
                     id: headerClose
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
@@ -121,7 +121,7 @@ DankModal {
                 }
             }
 
-            DankButton {
+            DButton {
                 id: addButton
                 anchors.top: header.bottom
                 anchors.topMargin: Theme.spacingM
@@ -151,7 +151,7 @@ DankModal {
                 radius: Theme.cornerRadius
                 color: Theme.surfaceContainerHigh
 
-                DankFlickable {
+                DFlickable {
                     anchors.fill: parent
                     anchors.margins: Theme.spacingXS
                     clip: true
@@ -172,7 +172,7 @@ DankModal {
                                 radius: Theme.cornerRadius
                                 color: rowHover.containsMouse ? Theme.surfaceHover : "transparent"
 
-                                DankIcon {
+                                DIcon {
                                     id: fileIcon
                                     anchors.left: parent.left
                                     anchors.leftMargin: Theme.spacingM
@@ -200,7 +200,7 @@ DankModal {
                                     acceptedButtons: Qt.NoButton
                                 }
 
-                                DankActionButton {
+                                DActionButton {
                                     id: removeBtn
                                     anchors.right: parent.right
                                     anchors.rightMargin: Theme.spacingXS
@@ -236,14 +236,14 @@ DankModal {
                 anchors.rightMargin: Theme.spacingL
                 spacing: Theme.spacingM
 
-                DankButton {
+                DButton {
                     text: "Cancel"
                     backgroundColor: Theme.surfaceContainerHigh
                     textColor: Theme.surfaceText
                     onClicked: modal.close()
                 }
 
-                DankButton {
+                DButton {
                     text: modal.stagedFiles.length > 0 ? "Send " + modal.stagedFiles.length : "Send"
                     iconName: "send"
                     enabled: modal.stagedFiles.length > 0 && !TailscaleService.sending
