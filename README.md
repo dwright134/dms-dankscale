@@ -76,7 +76,7 @@ sudo /usr/bin/env TS_BE_CLI=1 /absolute/path/to/tailscale set --operator="$USER"
 **Manually** — clone into your DMS plugins directory:
 
 ```sh
-git clone https://github.com/dwright134/dms-dankscale ~/.config/DankMaterialShell/plugins/Dankscale
+git clone https://github.com/dwright134/dms-dankscale "${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins/Dankscale"
 ```
 
 Then enable **Dankscale** under Settings → Plugins.
