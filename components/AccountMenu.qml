@@ -98,14 +98,15 @@ StyledRect {
                 required property var modelData
                 // Selected follows the effective account, so the current
                 // profile still reads as chosen when logged out (no * marker).
-                readonly property bool selected: modelData.account === TailscaleService.effectiveAccount
+                readonly property bool selected: modelData.id === TailscaleService.effectiveProfile?.id
                 iconName: selected ? "radio_button_checked" : "radio_button_unchecked"
                 iconColor: selected ? Theme.primary : Theme.surfaceVariantText
-                title: modelData.account
-                subtitle: modelData.active ? "active" : (selected ? "signed out" : "")
+                title: TailscaleService.accountLabel(modelData)
+                subtitle: [title === modelData.account ? "" : modelData.account,
+                    modelData.active ? "active" : (selected ? "signed out" : "")].filter(Boolean).join(" • ")
                 onActivated: {
                     if (!selected) {
-                        TailscaleService.switchAccount(modelData.account);
+                        TailscaleService.switchAccount(modelData);
                         menu.dismissed();
                     }
                 }

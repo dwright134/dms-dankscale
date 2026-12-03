@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Services
+import "TailscaleModel.js" as Model
 
 Singleton {
     id: root
@@ -73,43 +74,51 @@ Singleton {
     // --- network state ---
     property var selfDevice: null
     property var peers: []
-    readonly property var allDevices: selfDevice ? [selfDevice].concat(peers) : peers
+    property var mullvadLocations: []
+    property bool peersReady: false
+    property var exitNodeStatus: null
     property string currentTailnet: ""
     property string magicDnsSuffix: ""
     property var health: []
 
-    readonly property var exitNodeCandidates: peers.filter(d => d.exitNodeOption)
-    readonly property var activeExitNode: peers.find(d => d.exitNode) ?? null
-    // True when no exit node is selected — neither live nor a persisted pref.
+    readonly property var allDevices: selfDevice ? [selfDevice].concat(peers) : peers
+    readonly property var exitNodeCandidates: peers.filter(d => d.exitNodeOption && !d.mullvad)
+    readonly property var mullvadDevices: {
+        const byName = new Map();
+        for (const peer of peers) {
+            if (peer.mullvad && peer.exitNodeOption)
+                byName.set(peer.dnsName || peer.hostName, peer);
+        }
+        for (const location of mullvadLocations) {
+            const peer = byName.get(location.dnsName);
+            byName.set(location.dnsName, peer ? Object.assign({}, peer, { name: location.name }) : location);
+        }
+        const devices = Array.from(byName.values());
+        return devices.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    readonly property var activeExitNode: {
+        if (!exitNodeStatus)
+            return null;
+        return peers.find(d => d.id === exitNodeStatus.ID || exitNodeStatus.TailscaleIPs?.includes(d.ip))
+            ?? { name: exitNodeStatus.TailscaleIPs?.[0] || "Active" };
+    }
     readonly property bool noExitNodeSelected: !activeExitNode && prefExitNodeId === "" && prefExitNodeIp === ""
     readonly property var subnetRouters: allDevices.filter(d => d.routes.length > 0)
     readonly property int onlineCount: allDevices.filter(d => d.online).length
     readonly property int deviceCount: allDevices.length
 
-    // --- accounts ---
-    property var accounts: []                   // { id, tailnet, account, active }
-    property string currentAccount: ""          // the active (*-marked) profile; "" when logged out
-
-    // Remembered so the UI still knows which account is "current" when logged
-    // out: Tailscale drops the active (*) marker from `switch --list` once a
-    // profile needs login, which would otherwise leave the popout showing "No
-    // account" even though a profile plainly exists. Seeded from persisted
-    // plugin settings by the widget and refreshed whenever a profile is active.
+    property var accounts: []
+    readonly property var activeAccount: accounts.find(a => a.active) ?? null
     property string lastActiveAccount: ""
+    readonly property var effectiveProfile: activeAccount
+        ?? accounts.find(a => a.id === lastActiveAccount)
+        ?? accounts.find(a => a.account === lastActiveAccount)
+        ?? accounts[0] ?? null
+    readonly property string effectiveAccount: Model.accountLabel(effectiveProfile)
+    readonly property string currentAccount: Model.accountLabel(activeAccount)
 
-    // The account the UI treats as selected/current. Never blank while profiles
-    // exist: the active profile, else the last one that was active (if still
-    // present), else the sole/first profile. The connection card independently
-    // shows the Log in button off backendState, so a logged-out selection still
-    // reads correctly.
-    readonly property string effectiveAccount: {
-        const active = accounts.find(a => a.active);
-        if (active)
-            return active.account;
-        if (accounts.length === 0)
-            return "";
-        const remembered = accounts.find(a => a.account === lastActiveAccount);
-        return (remembered || accounts[0]).account;
+    function accountLabel(profile) {
+        return Model.accountLabel(profile);
     }
 
     // --- prefs ---
@@ -188,20 +197,22 @@ Singleton {
     property int loginTimeoutSecs: 180
 
     function refresh() {
-        refreshStatus();
+        refreshStatus(true);
         refreshDetails();
     }
 
-    function refreshStatus() {
-        // Probe for the binary once at startup, then only while it's missing
-        // (so a later install is picked up) — no point re-checking every poll
-        // once we know it's present.
-        if (!_binaryProbed || tailscaleMissing) {
-            if (!whichProc.running)
-                whichProc.running = true;
+    function refreshStatus(requested) {
+        if ((!_binaryProbed || tailscaleMissing) && !whichProc.running)
+            whichProc.running = true;
+        if (tailscaleMissing)
+            return;
+        if (statusProc.running) {
+            if (requested)
+                statusProc.refreshPending = true;
+            return;
         }
-        if (!statusProc.running)
-            statusProc.running = true;
+        statusProc.full = detailConsumers > 0;
+        statusProc.running = true;
     }
 
     // A refresh requested during a read must run again after it exits, so an
@@ -246,24 +257,31 @@ Singleton {
             runAction(["tailscale", "up"], "Tailscale connected");
     }
 
-    function switchAccount(account) {
-        if (!account || account === currentAccount)
+    function switchAccount(profile) {
+        if (!profile?.id || profile.active)
             return;
-        runAction(["tailscale", "switch", account], "Switched to " + account);
+        runAction(["tailscale", "switch", profile.id], "Switched to " + accountLabel(profile));
     }
 
     function switchToNextAccount() {
         if (accounts.length < 2)
             return;
-        const idx = accounts.findIndex(a => a.active);
-        const next = accounts[(idx + 1) % accounts.length];
-        switchAccount(next.account);
+        const idx = accounts.findIndex(a => a.id === effectiveProfile?.id);
+        switchAccount(accounts[(idx + 1) % accounts.length]);
     }
 
-    // True when the given peer is the selected exit node — matches the live
-    // ExitNode flag or the persisted pref (by id or ip).
     function isExitNodeSelected(device) {
-        return device.exitNode || prefExitNodeId === device.id || (prefExitNodeIp !== "" && prefExitNodeIp === device.ip);
+        return ((exitNodeStatus?.ID && exitNodeStatus.ID === device.id)
+            || (prefExitNodeId !== "" && prefExitNodeId === device.id)
+            || [prefExitNodeIp].concat(exitNodeStatus?.TailscaleIPs || []).some(ip => ip && ip === device.ip));
+    }
+
+    function selectExitNode(device, toggle) {
+        if (!device || device.isSelf || !device.exitNodeOption)
+            return;
+        const target = device.ip || device.dnsName;
+        if (target)
+            setExitNode(toggle === true && isExitNodeSelected(device) ? "" : target, device.name);
     }
 
     function setExitNode(ip, name) {
@@ -346,8 +364,8 @@ Singleton {
         // unprivileged `switch` is permitted. If there's no profile to switch
         // to (very first login), the command's own `timeout` is the backstop.
         loginProc.signal(2);
-        if (effectiveAccount)
-            Quickshell.execDetached(["tailscale", "switch", effectiveAccount]);
+        if (effectiveProfile)
+            Quickshell.execDetached(["tailscale", "switch", effectiveProfile.id]);
     }
 
     function copyText(text) {
@@ -364,6 +382,10 @@ Singleton {
         if (!device)
             return;
         copyText(copyField === "dns" ? device.dnsName : device.ip);
+    }
+
+    function canSendToDevice(device) {
+        return isRunning && fileSharingEnabled && Model.canSendToDevice(selfDevice, device);
     }
 
     // --- taildrop ---
@@ -400,8 +422,11 @@ Singleton {
     // resolvable, unlike the MagicDNS name, which fails to look up when MagicDNS
     // is disabled for the tailnet. The name is used only for the toast.
     function sendToDevice(device, paths) {
-        if (!device)
+        const current = peers.find(peer => peer.id === device?.id);
+        if (!canSendToDevice(current)) {
+            ToastService.showError("Taildrop", "This device is no longer available for file sharing");
             return;
+        }
         sendFiles(device.ip || device.dnsName, paths, device.name || device.dnsName || device.ip);
     }
 
@@ -560,6 +585,9 @@ Singleton {
         const ips = node.TailscaleIPs || [];
         return {
             id: node.ID || "",
+            userId: node.UserID ? String(node.UserID) : "",
+            taildropTarget: node.TaildropTarget,
+            mullvad: Model.isMullvadName(dns) || Model.isMullvadName(node.HostName),
             name: dns.split(".")[0] || node.HostName || "",
             hostName: node.HostName || "",
             dnsName: dns,
@@ -578,11 +606,14 @@ Singleton {
         };
     }
 
-    function _handleStatus(exitCode, out, err) {
+    function _handleStatus(exitCode, out, full) {
         statusReady = true;
         if (exitCode !== 0) {
             selfDevice = null;
             peers = [];
+            peersReady = false;
+            mullvadLocations = [];
+            exitNodeStatus = null;
             backendState = "NoDaemon";
             fileSharingEnabled = false;
             _detailStateKey = "NoDaemon";
@@ -599,60 +630,55 @@ Singleton {
         magicDnsSuffix = d.MagicDNSSuffix || "";
         currentTailnet = (d.CurrentTailnet && d.CurrentTailnet.Name) || "";
         health = (d.Health || []).map(h => typeof h === "string" ? h : (h && h.Text) || "").filter(h => h.length > 0);
-        selfDevice = d.Self ? _mapDevice(d.Self, d.User, true) : null;
-        // Detect Taildrop enablement from the self node's advertised caps. The
-        // array form is deprecated but still present; CapMap is the current
-        // form — accept either so this keeps working across CLI versions.
-        const caps = (d.Self && d.Self.Capabilities) || [];
-        const capMap = (d.Self && d.Self.CapMap) || {};
-        fileSharingEnabled = caps.indexOf(fileSharingCap) !== -1 || (fileSharingCap in capMap);
-        const list = [];
-        const peerMap = d.Peer || {};
-        for (const key in peerMap)
-            list.push(_mapDevice(peerMap[key], d.User, false));
-        list.sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name));
-        peers = list;
-        // Refresh details after daemon recovery, login/logout, or an external
-        // profile switch, even if the manager and popout are closed.
         const stateKey = JSON.stringify([backendState, d.Self?.ID, d.Self?.UserID, currentTailnet]);
         const changed = _detailStateKey !== "" && _detailStateKey !== stateKey;
         _detailStateKey = stateKey;
-        if (changed)
+        if (changed) {
+            peers = [];
+            peersReady = false;
+            mullvadLocations = [];
             refreshDetails();
+        }
+        exitNodeStatus = d.ExitNodeStatus ?? null;
+        const self = d.Self ? _mapDevice(d.Self, d.User, true) : null;
+        if (JSON.stringify(self) !== JSON.stringify(selfDevice))
+            selfDevice = self;
+        const caps = d.Self?.Capabilities || [];
+        const capMap = d.Self?.CapMap || {};
+        fileSharingEnabled = caps.includes(fileSharingCap) || (fileSharingCap in capMap);
+
+        if (!full)
+            return;
+        const list = Object.values(d.Peer || {}).map(peer => _mapDevice(peer, d.User, false));
+        list.sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+        const selectedExitNode = list.find(peer => peer.exitNode);
+        if (!exitNodeStatus && selectedExitNode)
+            exitNodeStatus = { ID: selectedExitNode.id };
+        if (JSON.stringify(list) !== JSON.stringify(peers))
+            peers = list;
+        peersReady = true;
+
+        if (isRunning && detailConsumers > 0 && !mullvadProc.running) {
+            mullvadProc.profile = stateKey;
+            mullvadProc.running = true;
+        }
     }
 
     function _handleAccounts(exitCode, out) {
-        if (exitCode !== 0) {
-            accounts = [];
-            currentAccount = "";
-            return;
-        }
-        const lines = out.trim().split("\n");
-        const list = [];
-        let current = "";
-        for (let i = 1; i < lines.length; i++) {
-            const parts = lines[i].trim().split(/\s+/);
-            if (parts.length < 3)
-                continue;
-            let account = parts[2];
-            const active = account.endsWith("*");
-            if (active) {
-                account = account.slice(0, -1);
-                current = account;
+        let list = [];
+        if (exitCode === 0) {
+            try {
+                list = Model.parseAccounts(out);
+            } catch (error) {
+                console.warn("tailscale: failed to parse accounts:", error);
+                return;
             }
-            list.push({
-                id: parts[0],
-                tailnet: parts[1],
-                account: account,
-                active: active
-            });
         }
-        accounts = list;
-        currentAccount = current;
-        // Keep the fallback fresh while an account is active, so it's accurate
-        // the moment the profile later drops to needs-login.
-        if (current)
-            lastActiveAccount = current;
+        if (JSON.stringify(list) !== JSON.stringify(accounts))
+            accounts = list;
+        const profile = list.find(account => account.active);
+        if (profile)
+            lastActiveAccount = profile.id;
     }
 
     function _handlePrefs(exitCode, out) {
@@ -879,16 +905,44 @@ Singleton {
 
     Process {
         id: statusProc
-        command: ["tailscale", "status", "--json"]
+        property bool full: false
+        property bool refreshPending: false
+        command: full ? ["tailscale", "status", "--json"] : ["tailscale", "status", "--json", "--peers=false"]
         stdout: StdioCollector {
             id: statusOut
             waitForEnd: true
         }
-        stderr: StdioCollector {
-            id: statusErr
+        onExited: exitCode => {
+            root._handleStatus(exitCode, statusOut.text, full);
+            if (refreshPending) {
+                refreshPending = false;
+                Qt.callLater(() => root.refreshStatus(true));
+            }
+        }
+    }
+
+    Timer {
+        interval: root.cliTimeoutMs
+        repeat: true
+        running: mullvadProc.running
+        onTriggered: mullvadProc.running = false
+    }
+
+    Process {
+        id: mullvadProc
+        property string profile: ""
+        command: ["tailscale", "exit-node", "list"]
+        stdout: StdioCollector {
+            id: mullvadOut
             waitForEnd: true
         }
-        onExited: exitCode => root._handleStatus(exitCode, statusOut.text, statusErr.text)
+        onExited: exitCode => {
+            if (profile !== root._detailStateKey || exitCode !== 0)
+                return;
+            const locations = Model.parseMullvadExitNodes(mullvadOut.text);
+            if (JSON.stringify(locations) !== JSON.stringify(root.mullvadLocations))
+                root.mullvadLocations = locations;
+        }
     }
 
     Process {
@@ -908,13 +962,23 @@ Singleton {
     Process {
         id: accountsProc
         property bool refreshPending: false
-        command: ["tailscale", "switch", "--list"]
+        property bool jsonSupported: true
+        command: jsonSupported ? ["tailscale", "switch", "--list", "--json"] : ["tailscale", "switch", "--list"]
+        stderr: StdioCollector {
+            id: accountsErr
+            waitForEnd: true
+        }
         stdout: StdioCollector {
             id: accountsOut
             waitForEnd: true
         }
         onExited: exitCode => {
-            root._handleAccounts(exitCode, accountsOut.text);
+            if (exitCode !== 0 && jsonSupported && /(?:flag|unknown option).*json/i.test(accountsErr.text)) {
+                jsonSupported = false;
+                refreshPending = true;
+            } else {
+                root._handleAccounts(exitCode, accountsOut.text);
+            }
             root.finishDetailRead(accountsProc);
         }
     }

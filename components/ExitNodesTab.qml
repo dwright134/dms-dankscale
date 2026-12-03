@@ -5,6 +5,8 @@ import qs.DCommon.Widgets
 Item {
     id: tab
 
+    property bool mullvadExpanded: false
+
     component ExitOption: Rectangle {
         id: opt
 
@@ -42,6 +44,7 @@ Item {
             StyledText {
                 width: parent.width
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: opt.title
                 font.weight: Font.Medium
             }
@@ -49,6 +52,7 @@ Item {
             StyledText {
                 width: parent.width
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: opt.subtitle
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
@@ -113,12 +117,33 @@ Item {
                         subtitle: modelData.ip + (modelData.online ? "" : " • offline")
                         dimmed: !modelData.online
                         selected: TailscaleService.isExitNodeSelected(modelData)
-                        onActivated: TailscaleService.setExitNode(modelData.ip, modelData.name)
+                        onActivated: TailscaleService.selectExitNode(modelData)
+                    }
+                }
+
+                DButton {
+                    width: parent.width
+                    visible: TailscaleService.mullvadDevices.length > 0
+                    text: "Mullvad exit nodes (" + TailscaleService.mullvadDevices.length + ")"
+                    iconName: tab.mullvadExpanded ? "expand_less" : "expand_more"
+                    onClicked: tab.mullvadExpanded = !tab.mullvadExpanded
+                }
+
+                Repeater {
+                    model: tab.mullvadExpanded ? TailscaleService.mullvadDevices : []
+
+                    ExitOption {
+                        required property var modelData
+                        title: modelData.name
+                        subtitle: modelData.ip || modelData.dnsName
+                        dimmed: !modelData.online
+                        selected: TailscaleService.isExitNodeSelected(modelData)
+                        onActivated: TailscaleService.selectExitNode(modelData)
                     }
                 }
 
                 StyledText {
-                    visible: TailscaleService.exitNodeCandidates.length === 0
+                    visible: TailscaleService.exitNodeCandidates.length === 0 && TailscaleService.mullvadDevices.length === 0
                     text: "No devices on your tailnet offer an exit node"
                     color: Theme.surfaceVariantText
                 }

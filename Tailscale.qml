@@ -27,13 +27,13 @@ PluginComponent {
             return "tailscaled is not running";
         if (!TailscaleService.isRunning)
             return TailscaleService.stateLabel;
-        let s = TailscaleService.onlineCount + " of " + TailscaleService.deviceCount + " online";
+        let s = TailscaleService.detailConsumers > 0 && TailscaleService.peersReady
+            ? TailscaleService.onlineCount + " of " + TailscaleService.deviceCount + " online"
+            : TailscaleService.stateLabel;
         if (TailscaleService.activeExitNode)
             s += " • exit: " + TailscaleService.activeExitNode.name;
         return s;
     }
-
-    readonly property var popoutDevices: TailscaleService.allDevices.filter(d => root.showOffline || d.online)
 
     Binding {
         target: TailscaleService
@@ -70,10 +70,10 @@ PluginComponent {
 
     Connections {
         target: TailscaleService
-        function onCurrentAccountChanged() {
-            const acct = TailscaleService.currentAccount;
-            if (acct && root.pluginService && root.pluginData.lastAccount !== acct)
-                root.pluginService.savePluginData(root.pluginId, "lastAccount", acct);
+        function onActiveAccountChanged() {
+            const id = TailscaleService.activeAccount?.id;
+            if (id && root.pluginService && root.pluginData.lastAccount !== id)
+                root.pluginService.savePluginData(root.pluginId, "lastAccount", id);
         }
     }
 
@@ -141,7 +141,7 @@ PluginComponent {
         }
 
         function status(): string {
-            return TailscaleService.stateLabel + " • " + TailscaleService.onlineCount + "/" + TailscaleService.deviceCount + " online";
+            return root.statusText;
         }
 
         function operator(): string {
@@ -249,14 +249,26 @@ PluginComponent {
 
             readonly property bool detailsVisible: parentPopout?.shouldBeVisible ?? false
             onDetailsVisibleChanged: {
-                if (detailsVisible)
+                if (detailsVisible) {
                     TailscaleService.acquireDetails();
-                else
+                    searchFocus.start();
+                } else {
+                    deviceBrowser.resetSearch();
                     TailscaleService.releaseDetails();
+                }
             }
             Component.onDestruction: {
                 if (detailsVisible)
                     TailscaleService.releaseDetails();
+            }
+
+            Timer {
+                id: searchFocus
+                interval: 0
+                onTriggered: {
+                    if (popout.detailsVisible && !popout.locked)
+                        deviceBrowser.focusSearch();
+                }
             }
 
             // Without operator rights every control here would fail, so the
@@ -533,54 +545,14 @@ PluginComponent {
                     }
                 }
 
-                StyledText {
-                    visible: !popout.locked
-                    text: "Devices (" + root.popoutDevices.length + ")"
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Medium
-                    color: Theme.surfaceVariantText
-                }
-
-                StyledRect {
+                DeviceBrowser {
+                    id: deviceBrowser
                     visible: !popout.locked
                     width: parent.width
-                    height: 260
-                    radius: Theme.cornerRadius
-                    color: Theme.surfaceContainerHigh
-
-                    DFlickable {
-                        anchors.fill: parent
-                        anchors.margins: Theme.spacingXS
-                        clip: true
-                        contentHeight: popoutDeviceCol.height
-
-                        Column {
-                            id: popoutDeviceCol
-                            width: parent.width
-                            spacing: 2
-
-                            Repeater {
-                                model: root.popoutDevices
-
-                                DeviceRow {
-                                    required property var modelData
-                                    width: parent.width
-                                    device: modelData
-                                    compact: true
-                                    onActivated: TailscaleService.copyDevice(modelData)
-                                    onSend: root.openSend(modelData)
-                                }
-                            }
-
-                            StyledText {
-                                visible: root.popoutDevices.length === 0
-                                text: TailscaleService.statusReady ? "No devices" : "Loading…"
-                                color: Theme.surfaceVariantText
-                                anchors.left: parent.left
-                                anchors.leftMargin: Theme.spacingM
-                            }
-                        }
-                    }
+                    height: 300
+                    compact: true
+                    showOffline: root.showOffline
+                    onSendRequested: device => root.openSend(device)
                 }
 
                 DButton {
