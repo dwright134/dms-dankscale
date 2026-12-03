@@ -33,7 +33,8 @@ DModal {
             return TailscaleService.stateLabel + (acct ? " • " + acct : "");
         }
         let s = TailscaleService.currentAccount || TailscaleService.currentTailnet;
-        s += " • " + TailscaleService.onlineCount + " of " + TailscaleService.deviceCount + " devices online";
+        if (TailscaleService.peersReady)
+            s += " • " + TailscaleService.onlineCount + " of " + TailscaleService.deviceCount + " devices online";
         if (TailscaleService.activeExitNode)
             s += " • exit node: " + TailscaleService.activeExitNode.name;
         return s;
@@ -197,7 +198,7 @@ DModal {
 
             Component {
                 id: devicesTabComp
-                DevicesTab {
+                DeviceBrowser {
                     onSendRequested: device => modal.sendRequested(device)
                 }
             }

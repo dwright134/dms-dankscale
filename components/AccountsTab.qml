@@ -12,10 +12,7 @@ Item {
     property string selectedId: ""
 
     readonly property var selectedAccount: {
-        const accts = TailscaleService.accounts;
-        if (accts.length === 0)
-            return null;
-        return accts.find(a => a.id === tab.selectedId) || accts.find(a => a.active) || accts[0];
+        return TailscaleService.accounts.find(a => a.id === tab.selectedId) ?? TailscaleService.effectiveProfile;
     }
 
     Row {
@@ -92,14 +89,15 @@ Item {
                                     StyledText {
                                         width: parent.width
                                         elide: Text.ElideRight
-                                        text: acctRow.modelData.account
+                                        text: TailscaleService.accountLabel(acctRow.modelData)
                                         font.weight: Font.Medium
                                     }
 
                                     StyledText {
                                         width: parent.width
                                         elide: Text.ElideRight
-                                        text: acctRow.modelData.tailnet
+                                        text: TailscaleService.accountLabel(acctRow.modelData) === acctRow.modelData.tailnet
+                                            ? acctRow.modelData.account : acctRow.modelData.tailnet
                                         font.pixelSize: Theme.fontSizeSmall
                                         color: Theme.surfaceVariantText
                                     }
@@ -233,7 +231,7 @@ Item {
                     // The profile the daemon is currently on — active while
                     // logged in, and still "current" when logged out (Tailscale
                     // drops the * marker then). Matches the popout's selection.
-                    readonly property bool isCurrent: !!account && account.account === TailscaleService.effectiveAccount
+                    readonly property bool isCurrent: !!account && account.id === TailscaleService.effectiveProfile?.id
                     // Full status/expiry data only exists for the active
                     // account (it's the one `tailscale status` describes).
                     readonly property bool loggedIn: isActive && !TailscaleService.needsLogin
@@ -255,7 +253,7 @@ Item {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
-                            text: detailCol.account?.account ?? ""
+                            text: TailscaleService.accountLabel(detailCol.account)
                             font.pixelSize: Theme.fontSizeLarge
                             font.weight: Font.Bold
                         }
@@ -372,7 +370,7 @@ Item {
                                 textColor: Theme.surfaceText
                                 buttonHeight: 30
                                 enabled: !TailscaleService.busy
-                                onClicked: TailscaleService.switchAccount(detailCol.account.account)
+                                onClicked: TailscaleService.switchAccount(detailCol.account)
                             }
                         }
 

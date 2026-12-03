@@ -7,26 +7,25 @@ Rectangle {
 
     property var device: null
     property bool compact: false
+    property bool highlighted: false
     property bool showDetails: false
+    property bool hasCopyOptions: false
 
-    // The send button and exit badge sit above hoverArea. The action
-    // icons are always visible (not hover-gated) so this no longer causes a
-    // layout shift, but we still OR this in for the row highlight so it stays
-    // lit while the cursor is over the button.
     property bool sendHovered: false
 
     signal activated
+    signal copyOptions
     signal send
 
-    readonly property bool canSend: TailscaleService.fileSharingEnabled && !(device?.isSelf ?? false) && (device?.online ?? false)
+    readonly property bool canSend: TailscaleService.canSendToDevice(device)
 
     readonly property bool isOnline: device?.online ?? false
     readonly property bool isExitActive: device != null && !(device?.isSelf ?? false) && TailscaleService.isExitNodeSelected(device)
-    readonly property bool canSelectExitNode: !(device?.isSelf ?? false) && (device?.exitNodeOption ?? false) && (device?.ip ?? "") !== ""
+    readonly property bool canSelectExitNode: !!device && !device.isSelf && device.exitNodeOption && !!(device.ip || device.dnsName)
 
     height: compact ? 44 : 56
     radius: Theme.cornerRadius
-    color: (hoverArea.containsMouse || root.sendHovered || exitState.containsMouse) ? Theme.surfaceHover : "transparent"
+    color: (highlighted || hoverArea.containsMouse || root.sendHovered || exitState.containsMouse) ? Theme.surfaceHover : "transparent"
 
     Rectangle {
         id: statusDot
@@ -44,7 +43,7 @@ Rectangle {
         anchors.left: statusDot.right
         anchors.leftMargin: Theme.spacingM
         anchors.verticalCenter: parent.verticalCenter
-        name: TailscaleService.osIcon(root.device?.os ?? "")
+        name: root.device?.mullvad ? "vpn_lock" : TailscaleService.osIcon(root.device?.os ?? "")
         size: Theme.iconSize - 4
         color: Theme.surfaceVariantText
     }
@@ -60,7 +59,8 @@ Rectangle {
         StyledText {
             width: parent.width
             elide: Text.ElideRight
-            text: (root.device?.name ?? "") + ((root.device?.isSelf ?? false) ? "  (this device)" : "")
+            textFormat: Text.PlainText
+            text: (root.device?.name ?? "") + (root.device?.isSelf ? "  (this device)" : "")
             font.pixelSize: Theme.fontSizeMedium
             font.weight: Font.Medium
         }
@@ -68,12 +68,13 @@ Rectangle {
         StyledText {
             width: parent.width
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             visible: text.length > 0
             text: {
                 const d = root.device;
                 if (!d)
                     return "";
-                let s = d.ip;
+                let s = d.ip || d.dnsName || "";
                 if (!root.compact && d.owner && !d.isSelf)
                     s += " • " + d.owner;
                 if (!d.online) {
@@ -140,42 +141,39 @@ Rectangle {
                 stateColor: root.isExitActive ? Theme.primaryText : Theme.primary
                 tooltipText: root.isExitActive ? "Stop using exit node" : "Use as exit node"
                 onClicked: {
-                    if (disabled)
-                        return;
-                    if (root.isExitActive)
-                        TailscaleService.setExitNode("", "");
-                    else
-                        TailscaleService.setExitNode(root.device.ip, root.device.name);
+                    if (!disabled)
+                        TailscaleService.selectExitNode(root.device, true);
                 }
             }
         }
     }
 
-    // Copy hint — always visible now (a stable layout avoids the hover flicker),
-    // brightening when the row is hovered. Non-interactive: the row's MouseArea
-    // beneath handles the actual copy click.
-    DIcon {
+    DActionButton {
         id: copyIcon
+        z: 1
         anchors.right: root.canSend ? sendButton.left : parent.right
         anchors.rightMargin: root.canSend ? Theme.spacingXS : Theme.spacingM
         anchors.verticalCenter: parent.verticalCenter
-        name: "content_copy"
-        size: Theme.iconSizeSmall
-        color: hoverArea.containsMouse ? Theme.primary : Theme.surfaceVariantText
+        iconName: "content_copy"
+        buttonSize: root.compact ? 28 : 32
+        tooltipText: root.hasCopyOptions ? "Copy options" : "Copy address"
+        onClicked: root.hasCopyOptions ? root.copyOptions() : root.activated()
     }
 
     MouseArea {
         id: hoverArea
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: root.hasCopyOptions ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.activated()
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton)
+                root.copyOptions();
+            else
+                root.activated();
+        }
     }
 
-    // Send-files action. Declared after hoverArea so it sits on top and its own
-    // click is consumed here (the row's copy action does not also fire). Always
-    // visible (not hover-gated) for online, non-self devices while Taildrop is
-    // enabled, so its position never shifts.
     DActionButton {
         id: sendButton
         visible: root.canSend

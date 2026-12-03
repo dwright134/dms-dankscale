@@ -12,7 +12,7 @@ A Dux Shell (formerly DankMaterialShell) plugin that manages your Tailscale netw
 - Connect / disconnect toggle
 - Current account, one-click switch to the next account
 - Exit node settings dropdown for LAN access and advertising this device as an exit node
-- Device list — click any device to copy its Tailscale IP (or MagicDNS name) to the clipboard, or hover and hit the send button to share files via Taildrop
+- Search devices by name, MagicDNS name, IP address, OS, or owner.
 - Click a device's **exit node** badge to select it as your exit node; click its active badge to stop using an exit node
 - Check-for-incoming-files button (when auto-accept is off)
 - "Open Manager" button
@@ -20,15 +20,19 @@ A Dux Shell (formerly DankMaterialShell) plugin that manages your Tailscale netw
 **Manager (popup)**
 - **Devices** — filterable list of every device on the tailnet with online status, OS, owner, subnet/exit-node badges; click to copy address, or use the send button to share files via Taildrop
 - Click an **exit node** badge to select that device without switching tabs; click its active badge to stop using an exit node
-- **Exit Nodes** — pick or clear the exit node, allow-LAN-access toggle, advertise this device as an exit node
+- **Exit Nodes** — pick or clear the exit node, expand the Mullvad group when available, allow LAN access, or advertise this device as an exit node
 - **Routes** — accept-routes toggle, advertise subnet routes from this device, list of subnet routers on the tailnet
 - **DNS** — "Use Tailscale DNS" toggle, current DNS configuration (MagicDNS state, suffix, this device's DNS name, search domains, split-DNS routes), and a DNS lookup tool that resolves names through the tailnet resolver
-- **Accounts** — switch between logged-in accounts, add a new account (opens browser sign-in)
+- **Accounts** — switch between logged-in accounts or add a new account through browser sign-in
 
 ![Manager](docs/manager.png)
 
+### Device search shortcuts
+
+While the device search field is focused, use **↑** and **↓** to select a row. Press **Enter** to copy the selected device, or the first match if you haven’t selected a row. This uses your **Click copies** setting, which defaults to the Tailscale IPv4 address. Enter on the Mullvad group heading expands or collapses it. Press **Esc** to clear the search.
+
 **Taildrop (file transfer)**
-- **Send** — hover any online device (in the drop-down or the Manager's Devices tab) and click the send button; a dialog lets you add files and send them with `tailscale file cp`
+- **Send** — click a device’s Send files button in the drop-down or Manager’s Devices tab to choose and send files.
 - **Receive** — turn on *Auto-accept incoming files* to save arriving files to your download folder automatically, or leave it off and use the drop-down's check-for-files button to pull them on demand
 - Requires **Taildrop to be enabled for your tailnet** in the [Tailscale admin console](https://login.tailscale.com/admin) — it's an alpha, off-by-default feature. Until it's on, the send/receive controls stay hidden.
 
@@ -112,18 +116,13 @@ Everything is driven by the `tailscale` CLI — no daemons, no external helpers:
 - `tailscale debug prefs` — accept-routes, advertised routes, exit-node and accept-dns prefs
 - `tailscale dns status --json` — MagicDNS state, suffix, search domains, split-DNS routes
 - `tailscale dns query <name> [type]` — DNS lookup tool
-- `tailscale switch --list` / `tailscale switch <account>` — accounts
+- `tailscale switch` — list and switch accounts
+- `tailscale exit-node list` — Mullvad locations
 - `tailscale up` / `down` — connect / disconnect
 - `tailscale set --exit-node=… --accept-routes=… --advertise-routes=… --accept-dns=…` — settings
 - `tailscale login` — add account (auth URL opens in your browser automatically)
 - `tailscale file cp <files> <device>:` — send files with Taildrop
 - `tailscale file get [--loop] <dir>` — receive Taildrop files (auto-accept runs it with `--loop`)
-
-With the popout and Manager closed, only `tailscale status --json` is polled
-at the configured refresh interval. Preferences, accounts, and DNS details are
-loaded at startup, when either UI opens, after actions, and when status detects
-a connection or account change. While either UI is open, those details also
-refresh at the configured interval.
 
 ## License
 
