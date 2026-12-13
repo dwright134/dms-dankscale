@@ -91,11 +91,15 @@ Singleton {
         }
         for (const location of mullvadLocations) {
             const peer = byName.get(location.dnsName);
-            byName.set(location.dnsName, peer ? Object.assign({}, peer, { name: location.name }) : location);
+            // Status locations cover every server; list names only fill in peers from older daemons.
+            if (!peer?.location)
+                byName.set(location.dnsName, peer ? Object.assign({}, peer, { name: location.name, location: location.location }) : location);
         }
         const devices = Array.from(byName.values());
         return devices.sort((a, b) => a.name.localeCompare(b.name));
     }
+    readonly property var mullvadCountries: Model.groupMullvadByCountry(mullvadDevices)
+    readonly property var activeMullvadNode: mullvadDevices.find(device => isExitNodeSelected(device)) ?? null
     readonly property var activeExitNode: {
         if (!exitNodeStatus)
             return null;
@@ -583,12 +587,14 @@ Singleton {
     function _mapDevice(node, users, isSelf) {
         const dns = (node.DNSName || "").replace(/\.$/, "");
         const ips = node.TailscaleIPs || [];
+        const mullvad = Model.isMullvadName(dns) || Model.isMullvadName(node.HostName);
+        const location = Model.parseLocation(node.Location);
         return {
             id: node.ID || "",
             userId: node.UserID ? String(node.UserID) : "",
             taildropTarget: node.TaildropTarget,
-            mullvad: Model.isMullvadName(dns) || Model.isMullvadName(node.HostName),
-            name: dns.split(".")[0] || node.HostName || "",
+            mullvad: mullvad,
+            name: (mullvad && Model.locationLabel(location)) || dns.split(".")[0] || node.HostName || "",
             hostName: node.HostName || "",
             dnsName: dns,
             ip: ips.find(a => a.indexOf(":") === -1) || ips[0] || "",
@@ -598,6 +604,7 @@ Singleton {
             active: !!node.Active,
             exitNode: !!node.ExitNode,
             exitNodeOption: !!node.ExitNodeOption,
+            location: location,
             routes: node.PrimaryRoutes || [],
             lastSeen: node.LastSeen || "",
             keyExpiry: node.KeyExpiry || "",
@@ -658,7 +665,12 @@ Singleton {
             peers = list;
         peersReady = true;
 
-        if (isRunning && detailConsumers > 0 && !mullvadProc.running) {
+        // Newer daemons report a Location for every Mullvad peer in status. Only older ones need
+        // `tailscale exit-node list`, which names just one server per city.
+        const needsLocations = list.some(peer => peer.mullvad && peer.exitNodeOption && !peer.location);
+        if (!needsLocations && mullvadLocations.length)
+            mullvadLocations = [];
+        if (needsLocations && isRunning && detailConsumers > 0 && !mullvadProc.running) {
             mullvadProc.profile = stateKey;
             mullvadProc.running = true;
         }

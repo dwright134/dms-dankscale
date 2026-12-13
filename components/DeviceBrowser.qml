@@ -11,18 +11,20 @@ FocusScope {
     property bool compact: false
     property bool showOffline: true
     property bool mullvadExpanded: false
+    property bool searchFolded: false
+    property string expandedCountry: ""
     signal sendRequested(var device)
 
     readonly property string query: search.text.trim().toLowerCase()
     readonly property var devices: TailscaleService.allDevices.filter(device =>
         !device.mullvad && (showOffline || device.online) && Model.matchesDevice(device, query))
-    readonly property var mullvad: TailscaleService.mullvadDevices.filter(device =>
-        (showOffline || device.online) && Model.matchesDevice(device, query))
+    readonly property var mullvad: Model.searchMullvad(TailscaleService.mullvadCountries, query)
+    readonly property bool mullvadOpen: query ? !searchFolded : mullvadExpanded
     readonly property var rows: {
         if (!mullvad.length)
             return devices;
         const header = { id: "mullvad-group", groupHeader: true };
-        return devices.concat([header], (query ? !searchFolded : mullvadExpanded) ? mullvad : []);
+        return devices.concat([header], mullvadOpen ? Model.expandMullvadRows(mullvad, expandedCountry) : []);
     }
 
     function focusSearch() {
@@ -32,6 +34,7 @@ FocusScope {
     function resetSearch() {
         search.text = "";
         mullvadExpanded = false;
+        expandedCountry = "";
         deviceList.resetPosition();
         copyMenu.close();
     }
@@ -41,21 +44,39 @@ FocusScope {
             return;
         if (device.groupHeader)
             browser.toggleGroup();
+        else if (device.kind)
+            browser.activateLocation(device);
         else
             TailscaleService.copyDevice(device);
     }
 
     function toggleGroup() {
-        // When a search first reveals the group, the user can still fold it.
         if (query)
             searchFolded = !searchFolded;
         else
             mullvadExpanded = !mullvadExpanded;
     }
 
-    property bool searchFolded: false
+    function locationSelected(row) {
+        const active = TailscaleService.activeMullvadNode;
+        const nodes = row.kind === "city" ? row.city.nodes : row.country.nodes;
+        return !!active && nodes.some(node => node.id === active.id);
+    }
+
+    function activateLocation(row) {
+        if (row.kind === "country" && row.country.cities.length > 1) {
+            expandedCountry = expandedCountry === row.country.id ? "" : row.country.id;
+            return;
+        }
+        if (locationSelected(row))
+            TailscaleService.setExitNode("", "");
+        else
+            TailscaleService.selectExitNode(row.kind === "city" ? row.city.best : row.country.best);
+    }
+
     onQueryChanged: {
         searchFolded = false;
+        expandedCountry = "";
         deviceList.resetPosition();
     }
 
@@ -71,12 +92,12 @@ FocusScope {
             deviceList.savedY = deviceList.contentY - deviceList.originY;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             activate(deviceList.currentIndex < 0
-                ? (rows.find(device => !device.groupHeader) || rows[0])
+                ? (rows.find(device => !device.groupHeader && !device.kind) || rows[0])
                 : rows[deviceList.currentIndex]);
         } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
             const row = deviceList.itemAtIndex(deviceList.currentIndex)?.item;
             const device = rows[deviceList.currentIndex];
-            if (!row || !device || device.groupHeader)
+            if (!row || !device || device.groupHeader || device.kind)
                 return;
             openCopyMenu(device, row);
         } else if (event.key === Qt.Key_Escape && query) {
@@ -163,17 +184,51 @@ FocusScope {
                 required property int index
                 width: ListView.view.width
                 readonly property bool highlighted: index === deviceList.currentIndex
-                sourceComponent: modelData.groupHeader ? foldHeader : deviceRow
+                sourceComponent: modelData.groupHeader ? foldHeader : (modelData.kind ? locationRow : deviceRow)
 
                 Component {
                     id: foldHeader
                     DButton {
                         width: row.width
-                        text: "Mullvad exit nodes (" + browser.mullvad.length + ")"
-                        iconName: (browser.query ? !browser.searchFolded : browser.mullvadExpanded)
-                            ? "expand_less" : "expand_more"
+                        text: TailscaleService.activeMullvadNode
+                            ? "Mullvad: " + TailscaleService.activeMullvadNode.name
+                            : (browser.query ? "Mullvad exit nodes (" + Model.countLabel(browser.mullvad.length, "location", "locations") + " matching)"
+                                : "Mullvad exit nodes (" + TailscaleService.mullvadCountries.length + " countries)")
+                        iconName: browser.mullvadOpen ? "expand_less" : "expand_more"
                         backgroundColor: row.highlighted ? Theme.surfaceHover : Theme.surfaceContainerHighest
-                        onClicked: browser.toggleGroup()
+                        textColor: Theme.surfaceText
+                        onClicked: browser.activate(row.modelData)
+                    }
+                }
+
+                Component {
+                    id: locationRow
+                    ExitOption {
+                        readonly property var entry: row.modelData
+                        readonly property bool hasCities: entry.kind === "country" && entry.country.cities.length > 1
+                        readonly property var place: entry.kind === "city" ? entry.city : entry.country
+                        width: row.width
+                        height: browser.compact ? 44 : 52
+                        highlighted: row.highlighted
+                        selected: browser.locationSelected(entry)
+                        dimmed: !place.best?.online
+                        leadingText: entry.nested ? "" : entry.country.flag
+                        leadingIcon: "location_on"
+                        trailingIcon: hasCities ? (browser.expandedCountry === entry.country.id ? "expand_less" : "expand_more")
+                            : (selected ? "check" : "")
+                        indent: entry.nested ? Theme.spacingL : 0
+                        title: place.name
+                        subtitle: {
+                            if (selected)
+                                return "Connected via " + TailscaleService.activeMullvadNode.hostName;
+                            const servers = Model.countLabel(place.nodes.length, "server", "servers");
+                            if (entry.kind === "city")
+                                return entry.nested ? servers : entry.country.name + " • " + servers;
+                            if (!hasCities)
+                                return entry.country.cities[0].name + " • " + servers;
+                            return Model.countLabel(entry.country.cities.length, "city", "cities") + " • " + servers;
+                        }
+                        onActivated: browser.activate(entry)
                     }
                 }
 
