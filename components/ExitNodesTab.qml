@@ -1,71 +1,17 @@
 import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
+import "../services/TailscaleModel.js" as Model
 
 Item {
     id: tab
 
-    property bool mullvadExpanded: false
+    property bool mullvadOpen: false
 
-    component ExitOption: Rectangle {
-        id: opt
-
-        property string title: ""
-        property string subtitle: ""
-        property bool selected: false
-        property bool dimmed: false
-
-        signal activated
-
-        width: parent.width
-        height: 52
-        radius: Theme.cornerRadius
-        color: optArea.containsMouse ? Theme.surfaceHover : (selected ? Theme.primaryPressed : "transparent")
-
-        DIcon {
-            id: radioIcon
-            anchors.left: parent.left
-            anchors.leftMargin: Theme.spacingM
-            anchors.verticalCenter: parent.verticalCenter
-            name: opt.selected ? "radio_button_checked" : "radio_button_unchecked"
-            size: Theme.iconSize - 2
-            color: opt.selected ? Theme.primary : Theme.surfaceVariantText
-        }
-
-        Column {
-            anchors.left: radioIcon.right
-            anchors.leftMargin: Theme.spacingM
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.spacingM
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
-            opacity: opt.dimmed ? 0.5 : 1
-
-            StyledText {
-                width: parent.width
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-                text: opt.title
-                font.weight: Font.Medium
-            }
-
-            StyledText {
-                width: parent.width
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-                text: opt.subtitle
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
-            }
-        }
-
-        MouseArea {
-            id: optArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: opt.activated()
-        }
+    function openMullvad() {
+        mullvadOpen = true;
+        mullvadPicker.reset("");
+        mullvadPicker.focusSearch();
     }
 
     StyledText {
@@ -90,7 +36,16 @@ Item {
         radius: Theme.cornerRadius
         color: Theme.surfaceContainerHigh
 
+        MullvadPicker {
+            id: mullvadPicker
+            visible: tab.mullvadOpen
+            anchors.fill: parent
+            anchors.margins: Theme.spacingS
+            onBack: tab.mullvadOpen = false
+        }
+
         DFlickable {
+            visible: !tab.mullvadOpen
             anchors.fill: parent
             anchors.margins: Theme.spacingS
             clip: true
@@ -121,25 +76,16 @@ Item {
                     }
                 }
 
-                DButton {
-                    width: parent.width
+                ExitOption {
                     visible: TailscaleService.mullvadDevices.length > 0
-                    text: "Mullvad exit nodes (" + TailscaleService.mullvadDevices.length + ")"
-                    iconName: tab.mullvadExpanded ? "expand_less" : "expand_more"
-                    onClicked: tab.mullvadExpanded = !tab.mullvadExpanded
-                }
-
-                Repeater {
-                    model: tab.mullvadExpanded ? TailscaleService.mullvadDevices : []
-
-                    ExitOption {
-                        required property var modelData
-                        title: modelData.name
-                        subtitle: modelData.ip || modelData.dnsName
-                        dimmed: !modelData.online
-                        selected: TailscaleService.isExitNodeSelected(modelData)
-                        onActivated: TailscaleService.selectExitNode(modelData)
-                    }
+                    title: "Mullvad VPN"
+                    subtitle: TailscaleService.activeMullvadNode
+                        ? TailscaleService.activeMullvadNode.name
+                        : Model.countLabel(TailscaleService.mullvadCountries.length, "country", "countries")
+                            + " • " + Model.countLabel(TailscaleService.mullvadDevices.length, "server", "servers")
+                    selected: !!TailscaleService.activeMullvadNode
+                    trailingIcon: "chevron_right"
+                    onActivated: tab.openMullvad()
                 }
 
                 StyledText {

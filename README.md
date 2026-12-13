@@ -20,7 +20,7 @@ A Dux Shell (formerly DankMaterialShell) plugin that manages your Tailscale netw
 **Manager (popup)**
 - **Devices** — filterable list of every device on the tailnet with online status, OS, owner, subnet/exit-node badges; click to copy address, or use the send button to share files via Taildrop
 - Click an **exit node** badge to select that device without switching tabs; click its active badge to stop using an exit node
-- **Exit Nodes** — pick or clear the exit node, expand the Mullvad group when available, allow LAN access, or advertise this device as an exit node
+- **Exit Nodes** — pick or clear the exit node, browse Mullvad locations by country when available, allow LAN access, or advertise this device as an exit node
 - **Routes** — accept-routes toggle, advertise subnet routes from this device, list of subnet routers on the tailnet
 - **DNS** — "Use Tailscale DNS" toggle, current DNS configuration (MagicDNS state, suffix, this device's DNS name, search domains, split-DNS routes), and a DNS lookup tool that resolves names through the tailnet resolver
 - **Accounts** — switch between logged-in accounts or add a new account through browser sign-in
@@ -117,7 +117,7 @@ Everything is driven by the `tailscale` CLI — no daemons, no external helpers:
 - `tailscale dns status --json` — MagicDNS state, suffix, search domains, split-DNS routes
 - `tailscale dns query <name> [type]` — DNS lookup tool
 - `tailscale switch` — list and switch accounts
-- `tailscale exit-node list` — Mullvad locations
+- `tailscale exit-node list` — Mullvad locations on older Tailscale versions
 - `tailscale up` / `down` — connect / disconnect
 - `tailscale set --exit-node=… --accept-routes=… --advertise-routes=… --accept-dns=…` — settings
 - `tailscale login` — add account (auth URL opens in your browser automatically)

@@ -41,4 +41,16 @@ assert.equal(locations[0].name, "New York, United States");
 assert.equal(locations[0].ip, "100.64.0.10");
 assert.equal(model.matchesDevice(locations[0], "new york"), true);
 
+const node = (host, code, city, priority, online = true) =>
+    ({ id: host, name: host, hostName: host, online, location: { country: code, countryCode: code, city, priority } });
+const grouped = model.groupMullvadByCountry([
+    node("se-sto-1", "SE", "Stockholm", 300, false),
+    node("se-sto-2", "SE", "Stockholm", 200),
+    node("se-got-1", "SE", "Gothenburg", 100),
+    node("jp-tyo-1", "JP", "Tokyo", 50)
+]);
+assert.equal(grouped[1].cities[1].best.hostName, "se-sto-2");
+assert.equal(model.searchMullvad(grouped, "tyo")[0].city.name, "Tokyo");
+assert.equal(model.expandMullvadRows(model.searchMullvad(grouped, ""), "SE").length, 4);
+
 console.log("Device, Taildrop, account, and Mullvad model checks passed.");
